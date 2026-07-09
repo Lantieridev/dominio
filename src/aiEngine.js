@@ -7,8 +7,8 @@ function isCenterCell(pos) {
   return CENTER_CELLS.some(([r, c]) => r === pos.row && c === pos.col);
 }
 
-function pickRandom(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
+function pickRandom(arr, rng) {
+  return arr[Math.floor(rng() * arr.length)];
 }
 
 /**
@@ -61,11 +61,14 @@ function greedyScore(action) {
 
 /**
  * Easy AI: selects uniformly at random from all legal actions.
+ * @param {object} state — GameState snapshot (from getState())
+ * @param {() => number} [rng] — injectable RNG source (0-1), defaults to Math.random.
+ *   Pass a seeded generator in tests to make full AI-driven games deterministic.
  */
 export const RandomAI = {
-  selectMove(state) {
+  selectMove(state, rng = Math.random) {
     const actions = getAllAIActions(state);
-    return actions.length > 0 ? pickRandom(actions) : null;
+    return actions.length > 0 ? pickRandom(actions, rng) : null;
   },
 };
 
@@ -73,9 +76,11 @@ export const RandomAI = {
  * Normal AI: greedy score maximisation with random tiebreaking.
  * Attacks are strongly preferred; center moves are preferred over edge moves.
  * Mutation is treated as neutral (score 0) and only selected when no other option exists.
+ * @param {object} state
+ * @param {() => number} [rng] — injectable RNG source, see RandomAI.
  */
 export const GreedyAI = {
-  selectMove(state) {
+  selectMove(state, rng = Math.random) {
     const actions = getAllAIActions(state);
     if (actions.length === 0) return null;
 
@@ -92,6 +97,6 @@ export const GreedyAI = {
       }
     }
 
-    return pickRandom(candidates);
+    return pickRandom(candidates, rng);
   },
 };

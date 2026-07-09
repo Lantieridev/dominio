@@ -34,6 +34,7 @@ const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
  *   'energy-changed' → { owner, newEnergy }
  *   'score-updated'  → { owner, delta, reason }
  *   'turn-ended'     → { nextOwner }
+ *   'turn-skipped'   → { owner }
  *   'game-over'      → { winner, scores }
  *   'action-invalid' → { reason }
  */
@@ -63,6 +64,13 @@ export class GameState extends EventTarget {
     const next = Math.min(this._energy[owner] + ENERGY_REGEN, ENERGY_CAP);
     this._energy[owner] = next;
     this._emit('energy-changed', { owner, newEnergy: next });
+
+    // A player with zero legal actions (boxed in, no attacks, no energy to
+    // mutate) would otherwise stall the game forever — skip their turn.
+    if (!this._hasAnyLegalAction(owner)) {
+      this._emit('turn-skipped', { owner });
+      this._endTurn();
+    }
   }
 
   /**
@@ -282,6 +290,29 @@ export class GameState extends EventTarget {
   }
 
   // ── Helpers ───────────────────────────────────────────────────────
+
+  /**
+   * True if `owner` has at least one legal move, attack, or mutate available.
+   * Mutate only counts if `owner` actually has a piece on the board — energy
+   * alone isn't enough, there must be something to mutate.
+   */
+  _hasAnyLegalAction(owner) {
+    let hasPiece = false;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const piece = this._board[r][c];
+        if (!piece || piece.owner !== owner) continue;
+        hasPiece = true;
+        const from = { row: r, col: c };
+        for (const [dr, dc] of DIRS) {
+          const to = { row: r + dr, col: c + dc };
+          if (isLegalMove(this._board, from, to))   return true;
+          if (isLegalAttack(this._board, from, to)) return true;
+        }
+      }
+    }
+    return hasPiece && isLegalMutate(this._energy, owner);
+  }
 
   _countPieces(owner) {
     let n = 0;

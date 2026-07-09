@@ -4,6 +4,8 @@
 ![Vite](https://img.shields.io/badge/Vite-5-blue?style=for-the-badge&logo=vite)
 ![Tailwind](https://img.shields.io/badge/Tailwind-CSS-38bdf8?style=for-the-badge&logo=tailwindcss)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+![CI](https://img.shields.io/github/actions/workflow/status/Lantieridev/dominio/ci.yml?branch=main&style=for-the-badge&label=CI)
+![Coverage](https://img.shields.io/badge/coverage-100%25%20lines-brightgreen?style=for-the-badge)
 
 > [!IMPORTANT]
 > **Rock-Paper-Scissors, but on a board:** an 8×8 strategy game where pieces beat each other in a rotating dominance cycle instead of a fixed hierarchy.
@@ -17,9 +19,11 @@ Players move, attack, and mutate pieces under a cyclic-dominance combat system u
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # production build → dist/
-npm run preview  # preview production build
+npm run dev             # http://localhost:5173
+npm run build           # production build → dist/
+npm run preview         # preview production build
+npm test                # run the test suite
+npm run test:coverage   # run with coverage thresholds enforced
 ```
 
 ---
@@ -118,6 +122,9 @@ src/
   apiClient.js     — fetch board configs and ranking seed from /data/
   storageManager.js — localStorage persistence (player name + ranking)
   types.js         — all shared constants and enums
+test/
+  *.test.js        — one suite per src/ module, plus domManager.test.js (DOM) and main.test.js (E2E)
+  helpers/         — index.html DOM fixture + jsdom <dialog> polyfill
 ```
 
 **GameState** dispatches eight `CustomEvent`s on itself:
@@ -128,6 +135,14 @@ src/
 It dispatches `dominio:restart` and `dominio:quit` on `document` for main.js to handle.
 
 ---
+
+## Testing
+
+141 tests (Vitest + jsdom), 100% line/statement/function coverage and 99%+ branch coverage, enforced in CI:
+
+- **Unit** — `validation.js`, `scoring.js`, `gameState.js`, `aiEngine.js`, `storageManager.js`, `apiClient.js`, `animations.js`: every rule, branch, and edge case (dominance cycle, turn-limit tie-break cascade, ranking dedup/cap, fetch failure fallbacks).
+- **DOM** — `domManager.js` mounted against the real `index.html` markup via jsdom: clicks, keyboard navigation, selection highlighting, the ranking modal, the game-over overlay.
+- **End-to-end** — `test/main.test.js` drives the real public entry point: fills the setup form, submits it, plays a full game to a win purely through simulated board clicks, and asserts the ranking entry lands in `localStorage`. The AI's `Math.random` source is stubbed to a fixed value so the full game loop — including the AI's own moves — is deterministic instead of a documented "can't test this" gap.
 
 ## Tech decisions
 
